@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<!-- saved from url=(0036)file:///C:/Users/XFZ/Desktop/16.html -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>磐石计划 · 个人投资仪表盘</title>
+    <script src="./磐石计划 · 个人投资仪表盘_files/chart.js.下载"></script>
+    <script src="./磐石计划 · 个人投资仪表盘_files/xlsx.full.min.js.下载"></script>
+    <style>
+        :root {
+            --primary: #3498db;
+            --profit-red: #e74c3c;
+            --loss-green: #2ecc71;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf9 100%);
+            color: #333;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 20px; }
+        h1 { color: var(--dark); margin: 15px 0; font-size: 24px; }
+        .portfolio-switcher {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        .portfolio-select {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        select, input {
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 0 4px;
+            transition: all 0.2s;
+        }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-success { background: var(--loss-green); }
+        .btn-danger { background: var(--profit-red); }
+        .btn-warning { background: #f39c12; color: white; }
+        .rename-btn {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .summary-container { margin-bottom: 24px; }
+        .summary-row { display: flex; gap: 14px; margin-bottom: 18px; }
+        .summary-card {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+            text-align: center;
+            font-size: 14px;
+            color: #333;
+            transition: transform 0.2s;
+        }
+        .summary-card:hover { transform: translateY(-3px); }
+        .summary-card .label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .summary-card .value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .positive { color: var(--profit-red); }
+        .negative { color: var(--loss-green); }
+
+        .target-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+        }
+        .target-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            font-weight: bold;
+            font-size: 16px;
+            color: var(--dark);
+        }
+        .progress-bar {
+            height: 10px;
+            background-color: #eee;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--profit-red), #c0392b);
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .progress-fill.negative {
+            background: linear-gradient(90deg, var(--loss-green), #27ae60);
+        }
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+        .annual-yield { text-align: center; font-size: 13px; color: #666; }
+
+        .section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+        }
+        .section h2 {
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            color: var(--dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+        }
+        th, td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background-color: #fafafa;
+            font-weight: 600;
+            color: #444;
+        }
+        tr:hover { background-color: #f9fbfd; }
+        .editable {
+            cursor: pointer;
+            border-radius: 4px;
+            padding: 2px 4px;
+        }
+        .editable:hover { background-color: #eef7ff; }
+        .loading { color: #f39c12; font-style: italic; }
+
+        .charts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            margin-top: 24px;
+        }
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+            height: 300px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .chart-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            width: 100%;
+            height: 100%;
+            color: #999;
+            font-size: 14px;
+        }
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .controls { text-align: center; margin: 24px 0; }
+        .note { font-size: 13px; color: #888; margin-top: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>📊 磐石计划 · 个人投资仪表盘</h1>
+    <p style="color:#777;">✅ 全局可编辑 &nbsp; 💾 自动保存到本地 &nbsp; 📥 支持导出 &nbsp; 🔄 实时估值 &nbsp; 📁 数据导入导出</p>
+  </header>
+
+  <div class="portfolio-switcher">
+    <div class="portfolio-select">
+      <label><strong>当前组合：</strong></label>
+      <select id="portfolioSelector" onchange="switchPortfolio()"><option value="价值优选">价值优选</option><option value="指数精选">指数精选</option><option value="成长趋势">成长趋势</option><option value="主题混合">主题混合</option><option value="灵活配置">灵活配置</option><option value="清仓产品">清仓产品</option><option value="全部产品">全部产品</option></select>
+      <button class="rename-btn" onclick="renameCurrentPortfolio()" title="重命名当前组合">📝</button>
+    </div>
+    <button class="btn-success" onclick="createNewPortfolio()">+ 新建组合</button>
+  </div>
+
+  <div class="summary-container" id="summaryContainer">
+    <div class="summary-row">
+      <div class="summary-card">
+        <div class="label">总资产</div>
+        <div class="value">¥<span id="totalValue">5,028.06</span></div>
+      </div>
+      <div class="summary-card">
+        <div class="label">总投入</div>
+        <div class="value">¥<span id="totalCost">5,416.36</span></div>
+      </div>
+      <div class="summary-card">
+        <div class="label">累计收益</div>
+        <div class="value positive"><span id="totalProfit" class="value negative" data-field="totalProfit">-388.30</span></div>
+      </div>
+      <div class="summary-card">
+        <div class="label">总收益率</div>
+        <div class="value positive"><span id="totalReturn" class="negative">-7.17%</span></div>
+      </div>
+    </div>
+
+    <div class="target-card">
+      <div class="target-header">
+        <span>🎯 年度收益目标</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill negative" id="progressFill" style="width: 12.9433%;"></div>
+      </div>
+      <div class="progress-info">
+        <span>已实现：¥<span id="realizedProfit">-388.30</span></span>
+        <span>目标：¥<span id="targetAmount" class="editable" data-field="targetAmount">3,000</span></span>
+      </div>
+      <div class="annual-yield negative">
+        年化收益率：<span id="annualYield">-7.17%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>
+      <span>🧱 投资组合明细</span>
+      <button onclick="addNewFundRow()">+ 添加新持仓</button>
+    </h2>
+    <table id="portfolioTable"><thead><tr>
+    <th>投资组合</th>
+    <th>类别</th>
+    <th>基金代码</th>
+    <th>基金名称</th>
+    <th>投入金额 (¥)</th>
+    <th>累计收益 (¥)</th>
+    <th>组合收益率</th>
+    <th>持仓占比</th>
+    <th>今日估值</th>
+    <th>操作</th>
+  </tr></thead><tbody id="portfolioBody"><tr>
+            <td rowspan="2">价值优选</td>
+            <td class="editable" data-index="0" data-field="category">债券</td>
+            <td class="editable" data-index="0" data-field="code">110017</td>
+            <td class="editable" data-index="0" data-field="fundName">易方达增强回报债券A</td>
+            <td class="positive" rowspan="2">600.47</td>
+            <td class="positive" rowspan="2">+0.47</td>
+            <td class="positive" rowspan="2">0.08%</td>
+            <td class="positive" rowspan="2">12.0%</td>
+            <td rowspan="2">—</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(0)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="1" data-field="category">黄金</td>
+            <td class="editable" data-index="1" data-field="code">000218</td>
+            <td class="editable" data-index="1" data-field="fundName">国泰黄金ETF联接A</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(1)">删除</button></td>
+          </tr><tr>
+            <td rowspan="3">指数精选</td>
+            <td class="editable" data-index="2" data-field="category">A股</td>
+            <td class="editable" data-index="2" data-field="code">007044</td>
+            <td class="editable" data-index="2" data-field="fundName">博道沪深300增强A</td>
+            <td class="negative" rowspan="3">1,676.17</td>
+            <td class="negative" rowspan="3">-91.91</td>
+            <td class="negative" rowspan="3">-5.48%</td>
+            <td class="negative" rowspan="3">31.5%</td>
+            <td rowspan="3">—</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(2)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="3" data-field="category">港股</td>
+            <td class="editable" data-index="3" data-field="code">020989</td>
+            <td class="editable" data-index="3" data-field="fundName">南方恒生科技ETF发起联接(QDII)C</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(3)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="4" data-field="category">美股</td>
+            <td class="editable" data-index="4" data-field="code">018043</td>
+            <td class="editable" data-index="4" data-field="fundName">天弘纳斯达克100指数发起(QDII)A</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(4)">删除</button></td>
+          </tr><tr>
+            <td rowspan="4">成长趋势</td>
+            <td class="editable" data-index="5" data-field="category">CPO</td>
+            <td class="editable" data-index="5" data-field="code">018957</td>
+            <td class="editable" data-index="5" data-field="fundName">中航机遇领航混合发起C</td>
+            <td class="negative" rowspan="4">394.89</td>
+            <td class="negative" rowspan="4">-5.11</td>
+            <td class="negative" rowspan="4">-1.29%</td>
+            <td class="negative" rowspan="4">7.8%</td>
+            <td rowspan="4">—</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(5)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="6" data-field="category">半导体</td>
+            <td class="editable" data-index="6" data-field="code">026227</td>
+            <td class="editable" data-index="6" data-field="fundName">恒越优势精选混合C</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(6)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="7" data-field="category">新能源</td>
+            <td class="editable" data-index="7" data-field="code">018419</td>
+            <td class="editable" data-index="7" data-field="fundName">广发碳中和主题混合发起式C</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(7)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="8" data-field="category">生物医药</td>
+            <td class="editable" data-index="8" data-field="code">018156</td>
+            <td class="editable" data-index="8" data-field="fundName">创金合信全球医药生物股票发起(QDII)C</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(8)">删除</button></td>
+          </tr><tr>
+            <td rowspan="4">主题混合</td>
+            <td class="editable" data-index="9" data-field="category">存储芯片</td>
+            <td class="editable" data-index="9" data-field="code">025209</td>
+            <td class="editable" data-index="9" data-field="fundName">永赢先锋半导体智选混合发起C</td>
+            <td class="negative" rowspan="4">2,446.27</td>
+            <td class="negative" rowspan="4">-253.39</td>
+            <td class="negative" rowspan="4">-10.36%</td>
+            <td class="negative" rowspan="4">43.6%</td>
+            <td rowspan="4">—</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(9)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="10" data-field="category">科创芯片</td>
+            <td class="editable" data-index="10" data-field="code">020671</td>
+            <td class="editable" data-index="10" data-field="fundName">易方达上证科创板芯片指数发起式C</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(10)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="11" data-field="category">固态电池</td>
+            <td class="editable" data-index="11" data-field="code">016020</td>
+            <td class="editable" data-index="11" data-field="fundName">招商中证电池主题ETF联接C</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(11)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="12" data-field="category">创新药</td>
+            <td class="editable" data-index="12" data-field="code">021098</td>
+            <td class="editable" data-index="12" data-field="fundName">南方中证创新药产业ETF发起联接C</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(12)">删除</button></td>
+          </tr><tr>
+            <td rowspan="2">灵活配置</td>
+            <td class="editable" data-index="13" data-field="category">银行</td>
+            <td class="editable" data-index="13" data-field="code">006809</td>
+            <td class="editable" data-index="13" data-field="fundName">泰康香港银行指数A</td>
+            <td class="negative" rowspan="2">298.56</td>
+            <td class="negative" rowspan="2">-1.44</td>
+            <td class="negative" rowspan="2">-0.48%</td>
+            <td class="negative" rowspan="2">5.9%</td>
+            <td rowspan="2">—</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(13)">删除</button></td>
+          </tr><tr>
+            <td class="editable" data-index="14" data-field="category">有色</td>
+            <td class="editable" data-index="14" data-field="code">019000</td>
+            <td class="editable" data-index="14" data-field="fundName">万家趋势领先混合C</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(14)">删除</button></td>
+          </tr><tr>
+            <td rowspan="1">清仓产品</td>
+            <td class="editable" data-index="15" data-field="category"></td>
+            <td class="editable" data-index="15" data-field="code"></td>
+            <td class="editable" data-index="15" data-field="fundName"></td>
+            <td class="negative" rowspan="1">0.00</td>
+            <td class="negative" rowspan="1">-36.92</td>
+            <td class="positive" rowspan="1">0.00%</td>
+            <td class="negative" rowspan="1">-0.7%</td>
+            <td rowspan="1">—</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(15)">删除</button></td>
+          </tr></tbody></table>
+    <div style="text-align:center; margin-top:12px;">
+      <button class="btn-warning" onclick="fetchAllNavs()">🔄 手动刷新估值</button>
+      <span id="loadingIndicator" class="loading" style="display: none;">正在加载...</span>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="chart-container">
+        <div id="allocationPlaceholder" class="chart-placeholder" style="display: none; color: rgb(102, 102, 102);">无数据可显示</div>
+        <canvas id="allocationChart" style="display: block; box-sizing: border-box; height: 260px; width: 545px;" width="545" height="260"></canvas>
+    </div>
+    <div class="chart-container">
+        <div id="categoryPlaceholder" class="chart-placeholder" style="display: none; color: rgb(102, 102, 102);">无数据可显示</div>
+        <canvas id="categoryChart" style="display: block; box-sizing: border-box; height: 260px; width: 545px;" width="545" height="260"></canvas>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-success" onclick="exportToExcel()">📥 导出 Excel</button>
+    <button class="btn-success" onclick="exportDataToFile()">💾 导出数据</button>
+    <button class="btn-warning" onclick="document.getElementById(&#39;file-input&#39;).click()">📂 导入数据</button>
+    <input type="file" id="file-input" accept=".json" style="display: none;" onchange="importDataFromFile(this.files[0])">
+    <p class="note">💡 双击任意可编辑单元格即可修改，数据将自动保存至本机（仅限当前浏览器）</p>
+    <p class="note">📁 使用“导出数据”功能可将当前数据保存为JSON文件，通过微信等工具发送给自己，在另一台设备上使用“导入数据”功能恢复。</p>
+  </div>
+</div>
+
+<script>
+// ======================
+// 数据结构与常量
+// ======================
+const VIRTUAL_ALL_NAME = "全部产品";
+
+let portfolios = JSON.parse(localStorage.getItem('investmentPortfolios')) || {
+  "示例组合": [
+    { category: "核心", code: "000001", fundName: "华夏成长", investedAmount: 14400, currentValue: 36630, cumulativeProfit: 22230 },
+    { category: "核心", code: "110022", fundName: "易方达沪深300", investedAmount: 14400, currentValue: 36630, cumulativeProfit: 22230 },
+    { category: "12", code: "005827", fundName: "汇添富中证500", investedAmount: 14400, currentValue: 36630, cumulativeProfit: 22230 },
+    { category: "卫星", code: "001592", fundName: "广发多元新兴", investedAmount: 14400, currentValue: 36630, cumulativeProfit: 22230 },
+    { category: "卫星", code: "", fundName: "黄金ETF", investedAmount: 14400, currentValue: 36630, cumulativeProfit: 22230 }
+  ],
+  "另一个组合": [
+    { category: "股票", code: "510300", fundName: "沪深300ETF", investedAmount: 5000, currentValue: 5200, cumulativeProfit: 200 }
+  ]
+};
+
+// 数据迁移
+for (const name in portfolios) {
+  portfolios[name] = portfolios[name].map(item => {
+    if (item.subCategory && !item.fundName) {
+      return { ...item, fundName: item.subCategory };
+    }
+    delete item.subCategory;
+    return item;
+  });
+}
+if (portfolios[VIRTUAL_ALL_NAME]) delete portfolios[VIRTUAL_ALL_NAME];
+
+let currentPortfolioName = localStorage.getItem('currentPortfolio') || "示例组合";
+const fundNavCache = {};
+
+let annualTarget = parseFloat(localStorage.getItem('annualTarget')) || 3000; // 默认目标改为3000
+
+// ======================
+// 工具函数
+// ======================
+function saveData() {
+  localStorage.setItem('investmentPortfolios', JSON.stringify(portfolios));
+  localStorage.setItem('currentPortfolio', currentPortfolioName);
+  localStorage.setItem('annualTarget', annualTarget);
+}
+
+function getRealPortfolioNames() {
+  return Object.keys(portfolios);
+}
+
+function getAllProductsHoldings() {
+  const fundMap = new Map();
+  const reverseMap = new Map();
+  const portfolioTotals = {}; // 用于计算组合收益率
+
+  // 第一步：计算每个组合的总投入和总收益
+  getRealPortfolioNames().forEach(name => {
+    const totalInvested = portfolios[name].reduce((sum, fund) => sum + (fund.investedAmount || 0), 0);
+    const totalProfit = portfolios[name].reduce((sum, fund) => {
+        const cumulativeProfit = fund.cumulativeProfit !== undefined ? fund.cumulativeProfit : ((fund.currentValue || 0) - (fund.investedAmount || 0));
+        return sum + cumulativeProfit;
+    }, 0);
+    portfolioTotals[name] = {
+        invested: totalInvested,
+        profit: totalProfit,
+        returnRate: totalInvested > 0 ? (totalProfit / totalInvested * 100) : 0
+    };
+  });
+
+  // 第二步：构建基金列表，并附带其所属组合的总收益率
+  getRealPortfolioNames().forEach(name => {
+    (portfolios[name] || []).forEach((fund, idx) => {
+      if (fund.code) {
+        if (!fundMap.has(fund.code)) {
+          fundMap.set(fund.code, { ...fund, __portfolioSource: name, __portfolioReturnRate: portfolioTotals[name].returnRate });
+          reverseMap.set(fund.code, { portfolio: name, index: idx });
+        } else {
+          const existing = fundMap.get(fund.code);
+          existing.investedAmount += fund.investedAmount;
+          existing.currentValue += fund.currentValue;
+          existing.cumulativeProfit += fund.cumulativeProfit;
+        }
+      } else {
+        const uid = `${name}-${idx}`;
+        fundMap.set(uid, { ...fund, __uid: uid, __portfolioSource: name, __portfolioReturnRate: portfolioTotals[name].returnRate });
+      }
+    });
+  });
+  return Array.from(fundMap.values()).map(item => ({
+    ...item,
+    __reverse: item.code ? reverseMap.get(item.code) : null
+  }));
+}
+
+function syncFundDataAcrossAll(code, updatedFields) {
+  if (!code) return;
+  getRealPortfolioNames().forEach(name => {
+    const list = portfolios[name];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].code === code) {
+        Object.assign(list[i], updatedFields);
+      }
+    }
+  });
+  saveData();
+}
+
+// ======================
+// UI 控制
+// ======================
+function renderPortfolioSelector() {
+  const select = document.getElementById('portfolioSelector');
+  select.innerHTML = '';
+
+  getRealPortfolioNames().forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    if (name === currentPortfolioName) opt.selected = true;
+    select.appendChild(opt);
+  });
+
+  const allOpt = document.createElement('option');
+  allOpt.value = VIRTUAL_ALL_NAME;
+  allOpt.textContent = VIRTUAL_ALL_NAME;
+  if (currentPortfolioName === VIRTUAL_ALL_NAME) allOpt.selected = true;
+  select.appendChild(allOpt);
+}
+
+function getCurrentHoldings(isForEdit = false) {
+  if (currentPortfolioName !== VIRTUAL_ALL_NAME) {
+    return portfolios[currentPortfolioName] || [];
+  }
+  return getAllProductsHoldings();
+}
+
+function calculateSummary() {
+  let totalInvested = 0, totalValue = 0, totalProfit = 0;
+  const holdings = getCurrentHoldings();
+  holdings.forEach(h => {
+    totalInvested += h.investedAmount || 0;
+    const cumulativeProfit = h.cumulativeProfit !== undefined ? h.cumulativeProfit : ((h.currentValue || 0) - (h.investedAmount || 0));
+    totalProfit += cumulativeProfit;
+    totalValue += h.investedAmount + cumulativeProfit;
+  });
+  const totalReturn = totalInvested > 0 ? (totalProfit / totalInvested * 100) : 0;
+  return { totalInvested, totalValue, totalProfit, totalReturn };
+}
+
+function renderSummary() {
+  const { totalInvested, totalValue, totalProfit, totalReturn } = calculateSummary();
+
+  document.getElementById('totalValue').textContent = totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 });
+  document.getElementById('totalCost').textContent = totalInvested.toLocaleString(undefined, { minimumFractionDigits: 2 });
+
+  const profitElem = document.getElementById('totalProfit');
+  profitElem.textContent = totalProfit >= 0 ? `+${totalProfit.toFixed(2)}` : totalProfit.toFixed(2);
+  profitElem.className = totalProfit >= 0 ? 'value positive' : 'value negative';
+
+  document.getElementById('totalReturn').textContent = totalReturn.toFixed(2) + '%';
+
+  const progress = Math.min(Math.abs(totalProfit / annualTarget * 100), 100);
+  const fill = document.getElementById('progressFill');
+  fill.style.width = `${progress}%`;
+  fill.className = totalProfit >= 0 ? 'progress-fill' : 'progress-fill negative';
+
+  document.getElementById('realizedProfit').textContent = totalProfit.toLocaleString(undefined, { minimumFractionDigits: 2 });
+  document.getElementById('targetAmount').textContent = annualTarget.toLocaleString();
+  document.getElementById('annualYield').textContent = totalReturn.toFixed(2) + '%';
+
+  const returnElem = document.getElementById('totalReturn');
+  const annualElem = document.getElementById('annualYield');
+  if (totalProfit >= 0) {
+    returnElem.className = 'positive';
+    annualElem.parentElement.className = 'annual-yield positive';
+  } else {
+    returnElem.className = 'negative';
+    annualElem.parentElement.className = 'annual-yield negative';
+  }
+}
+
+function renderPortfolioTable() {
+  const table = document.getElementById('portfolioTable');
+  const holdings = getCurrentHoldings(true);
+  const { totalValue } = calculateSummary();
+
+  const thead = document.createElement('thead');
+  const headerRow = document.createElement('tr');
+  headerRow.innerHTML = `
+    <th>投资组合</th>
+    <th>类别</th>
+    <th>基金代码</th>
+    <th>基金名称</th>
+    <th>投入金额 (¥)</th>
+    <th>累计收益 (¥)</th>
+    <th>组合收益率</th>
+    <th>持仓占比</th>
+    <th>今日估值</th>
+    <th>操作</th>
+  `;
+  thead.appendChild(headerRow);
+  table.innerHTML = '';
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  tbody.id = 'portfolioBody';
+
+  // 在全部产品模式下，将相同投资组合的持仓合并
+  if (currentPortfolioName === VIRTUAL_ALL_NAME) {
+    const groupedHoldings = {};
+    holdings.forEach(h => {
+      const portfolioName = h.__portfolioSource;
+      if (!groupedHoldings[portfolioName]) {
+        groupedHoldings[portfolioName] = [];
+      }
+      groupedHoldings[portfolioName].push(h);
+    });
+
+    let rowIndex = 0;
+    for (const [portfolioName, funds] of Object.entries(groupedHoldings)) {
+      // 计算该组合的总计投入、总收益和总价值
+      const totalPortfolioInvested = funds.reduce((sum, f) => sum + (f.investedAmount || 0), 0);
+      const totalPortfolioProfit = funds.reduce((sum, f) => {
+          const cumulativeProfit = f.cumulativeProfit !== undefined ? f.cumulativeProfit : ((f.currentValue || 0) - (f.investedAmount || 0));
+          return sum + cumulativeProfit;
+      }, 0);
+      const totalPortfolioValue = totalPortfolioInvested + totalPortfolioProfit;
+      const portfolioRatio = totalValue > 0 ? (totalPortfolioValue / totalValue * 100) : 0;
+      const portfolioReturnRate = funds[0].__portfolioReturnRate; // 从第一个基金获取组合收益率
+      const returnRateClass = portfolioReturnRate >= 0 ? 'positive' : 'negative';
+      const investedClass = totalPortfolioProfit >= 0 ? 'positive' : 'negative';
+
+      // 计算该组合的最新估值（取第一个有代码的基金的估值，如果没有则显示'—'）
+      let portfolioTodayEstimate = '—';
+      for (const fund of funds) {
+          if (fund.code) {
+              const navInfo = fundNavCache[fund.code];
+              if (navInfo) {
+                  portfolioTodayEstimate = `${navInfo.growth >= 0 ? '+' : ''}${navInfo.growth.toFixed(2)}%`;
+                  break; // 找到第一个有数据的就停止
+              }
+          }
+      }
+
+      funds.forEach((h, fundIdx) => {
+        const invested = h.investedAmount || 0;
+        const cumulativeProfit = h.cumulativeProfit !== undefined ? h.cumulativeProfit : ((h.currentValue || 0) - invested);
+        const ratio = totalValue > 0 ? ((invested + cumulativeProfit) / totalValue * 100) : 0;
+
+        const row = document.createElement('tr');
+        // 使用模板字符串时，注意转义嵌套的引号
+        if (fundIdx === 0) {
+          // 第一行，设置rowspan
+          row.innerHTML = `
+            <td rowspan="${funds.length}">${portfolioName}</td>
+            <td class="editable" data-index="${rowIndex}" data-field="category">${h.category || ''}</td>
+            <td class="editable" data-index="${rowIndex}" data-field="code">${h.code || ''}</td>
+            <td class="editable" data-index="${rowIndex}" data-field="fundName">${h.fundName || ''}</td>
+            <td class="${investedClass}" rowspan="${funds.length}">${totalPortfolioInvested.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+            <td class="${investedClass}" rowspan="${funds.length}">${totalPortfolioProfit >= 0 ? '+' : ''}${totalPortfolioProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+            <td class="${returnRateClass}" rowspan="${funds.length}">${portfolioReturnRate.toFixed(2)}%</td>
+            <td class="${investedClass}" rowspan="${funds.length}">${portfolioRatio.toFixed(1)}%</td>
+            <td rowspan="${funds.length}">${portfolioTodayEstimate}</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(${rowIndex})">删除</button></td>
+          `;
+        } else {
+          // 非第一行，不包含投入金额、累计收益、组合收益率、持仓占比、今日估值单元格
+          row.innerHTML = `
+            <td class="editable" data-index="${rowIndex}" data-field="category">${h.category || ''}</td>
+            <td class="editable" data-index="${rowIndex}" data-field="code">${h.code || ''}</td>
+            <td class="editable" data-index="${rowIndex}" data-field="fundName">${h.fundName || ''}</td>
+            <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(${rowIndex})">删除</button></td>
+          `;
+        }
+        tbody.appendChild(row);
+        rowIndex++;
+      });
+    }
+  } else {
+    // 非全部产品模式，保持原有逻辑
+    holdings.forEach((h, index) => {
+      const invested = h.investedAmount || 0;
+      const cumulativeProfit = h.cumulativeProfit !== undefined ? h.cumulativeProfit : ((h.currentValue || 0) - invested);
+      const ratio = totalValue > 0 ? ((invested + cumulativeProfit) / totalValue * 100) : 0;
+      const returnRate = invested > 0 ? (cumulativeProfit / invested * 100) : 0;
+
+      let todayEstimate = '—';
+      if (h.code) {
+          const navInfo = fundNavCache[h.code];
+          if (navInfo) {
+            todayEstimate = `${navInfo.growth >= 0 ? '+' : ''}${navInfo.growth.toFixed(2)}%`;
+          } else {
+            todayEstimate = '<span class="loading">—</span>';
+          }
+      }
+
+      const portfolioNameDisplay = h.__portfolioSource || (currentPortfolioName === VIRTUAL_ALL_NAME ? "多个" : currentPortfolioName);
+
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${portfolioNameDisplay}</td>
+        <td class="editable" data-index="${index}" data-field="category">${h.category || ''}</td>
+        <td class="editable" data-index="${index}" data-field="code">${h.code || ''}</td>
+        <td class="editable" data-index="${index}" data-field="fundName">${h.fundName || ''}</td>
+        <td class="editable" data-index="${index}" data-field="investedAmount">${invested}</td>
+        <td class="editable" data-index="${index}" data-field="cumulativeProfit">${cumulativeProfit}</td>
+        <td class="${returnRate >= 0 ? 'positive' : 'negative'}">${returnRate.toFixed(2)}%</td>
+        <td>${ratio.toFixed(1)}%</td>
+        <td>${todayEstimate}</td>
+        <td><button class="btn-danger" style="padding:3px 6px;font-size:12px;" onclick="deleteFundRow(${index})">删除</button></td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
+  table.appendChild(tbody);
+}
+
+// ======================
+// 全局双击编辑
+// ======================
+document.addEventListener('dblclick', function(e) {
+  const cell = e.target.closest('.editable');
+  if (!cell) return;
+
+  const field = cell.dataset.field;
+  if (!field) return;
+
+  if (field === 'totalProfit') {
+    // 编辑顶部的累计收益
+    const currentTotalProfit = parseFloat(cell.textContent.replace(/[^\d.-]/g, '')); // 提取数字
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = currentTotalProfit;
+    input.style.width = '80px';
+    input.style.textAlign = 'center';
+    input.style.padding = '3px';
+    input.style.border = '1px solid #aaa';
+    input.style.borderRadius = '4px';
+    input.style.outline = 'none';
+    input.style.fontSize = '14px';
+
+    cell.innerHTML = '';
+    cell.appendChild(input);
+    input.focus();
+
+    const saveEdit = () => {
+      const val = parseFloat(input.value.trim());
+      if (isNaN(val)) {
+        alert("请输入有效的数字！");
+        renderAll(); // 恢复原状
+        return;
+      }
+
+      // 计算新的总投入，使 总资产 = 总投入 + 新的累计收益
+      const currentTotalValue = parseFloat(document.getElementById('totalValue').textContent.replace(/,/g, ''));
+      const newTotalInvested = currentTotalValue - val;
+
+      // 更新所有组合的累计收益，使其总和等于新的累计收益
+      // 这里我们按比例调整每个组合的累计收益
+      const currentHoldings = getCurrentHoldings();
+      const currentTotalCumulativeProfit = currentHoldings.reduce((sum, h) => {
+        const invested = h.investedAmount || 0;
+        const cumulativeProfit = h.cumulativeProfit !== undefined ? h.cumulativeProfit : ((h.currentValue || 0) - invested);
+        return sum + cumulativeProfit;
+      }, 0);
+
+      if (currentTotalCumulativeProfit !== 0) {
+        const ratio = val / currentTotalCumulativeProfit;
+        if (currentPortfolioName !== VIRTUAL_ALL_NAME) {
+          // 修改当前组合的基金
+          portfolios[currentPortfolioName] = portfolios[currentPortfolioName].map(fund => {
+            const oldProfit = fund.cumulativeProfit !== undefined ? fund.cumulativeProfit : ((fund.currentValue || 0) - (fund.investedAmount || 0));
+            const newProfit = oldProfit * ratio;
+            return { ...fund, cumulativeProfit: newProfit };
+          });
+        } else {
+          // 修改所有组合的基金
+          for (const name in portfolios) {
+            portfolios[name] = portfolios[name].map(fund => {
+              const oldProfit = fund.cumulativeProfit !== undefined ? fund.cumulativeProfit : ((fund.currentValue || 0) - (fund.investedAmount || 0));
+              const newProfit = oldProfit * ratio;
+              return { ...fund, cumulativeProfit: newProfit };
+            });
+          }
+        }
+      } else {
+        // 如果当前总收益为0，则将新收益平均分配到每个组合的第一个基金
+        if (currentPortfolioName !== VIRTUAL_ALL_NAME) {
+          if (portfolios[currentPortfolioName].length > 0) {
+            portfolios[currentPortfolioName][0].cumulativeProfit = val;
+          }
+        } else {
+          const names = getRealPortfolioNames();
+          if (names.length > 0) {
+            const avgProfit = val / names.length;
+            names.forEach((name, idx) => {
+              if (portfolios[name].length > 0) {
+                portfolios[name][0].cumulativeProfit = idx === names.length - 1 ? val - avgProfit * (names.length - 1) : avgProfit;
+              }
+            });
+          }
+        }
+      }
+
+      saveData();
+      renderAll();
+    };
+
+    input.addEventListener('blur', saveEdit);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveEdit();
+    });
+  } else if (field === 'targetAmount') {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = annualTarget;
+    input.style.width = '80px';
+    input.style.textAlign = 'center';
+    input.style.padding = '3px';
+    input.style.border = '1px solid #aaa';
+    input.style.borderRadius = '4px';
+    input.style.outline = 'none';
+    input.style.fontSize = '14px';
+
+    cell.innerHTML = '';
+    cell.appendChild(input);
+    input.focus();
+
+    const saveEdit = () => {
+      const val = parseFloat(input.value.trim()) || 0;
+      if (val === 0) {
+        alert("目标金额不能为0！");
+        renderAll(); // 恢复原状
+        return;
+      }
+      annualTarget = val;
+      saveData();
+      renderAll();
+    };
+
+    input.addEventListener('blur', saveEdit);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveEdit();
+    });
+  } else {
+    const index = parseInt(cell.dataset.index);
+    if (isNaN(index)) return;
+
+    const holdingsNow = getCurrentHoldings(true);
+    if (index >= holdingsNow.length) return;
+
+    const item = holdingsNow[index];
+    const oldCode = item.code;
+
+    let currentValue = item[field] || '';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = String(currentValue);
+    input.style.width = field === 'category' || field === 'fundName' ? '120px' : '80px';
+    input.style.textAlign = 'center';
+    input.style.padding = '3px';
+    input.style.border = '1px solid #aaa';
+    input.style.borderRadius = '4px';
+    input.style.outline = 'none';
+    input.style.fontSize = '14px';
+
+    cell.innerHTML = '';
+    cell.appendChild(input);
+    input.focus();
+
+    const saveEdit = async () => {
+      const val = input.value.trim();
+      let finalVal = val;
+      if (field === 'investedAmount' || field === 'cumulativeProfit') {
+        finalVal = parseFloat(val) || 0;
+      }
+
+      if (currentPortfolioName !== VIRTUAL_ALL_NAME) {
+        portfolios[currentPortfolioName][index][field] = finalVal;
+        if (item.code) syncFundDataAcrossAll(item.code, { [field]: finalVal });
+      } else {
+        // 在全部产品模式下，我们需要找到原始数据位置
+        const source = item.__reverse;
+        if (source) {
+          portfolios[source.portfolio][source.index][field] = finalVal;
+          if (item.code) syncFundDataAcrossAll(item.code, { [field]: finalVal });
+        }
+      }
+
+      if (field === 'code' && val && (!item.fundName || item.fundName === oldCode)) {
+        try {
+          const navInfo = await fetchFundNav(val);
+          if (navInfo && navInfo.name) {
+            const updateObj = { fundName: navInfo.name };
+            if (currentPortfolioName !== VIRTUAL_ALL_NAME) {
+              portfolios[currentPortfolioName][index].fundName = navInfo.name;
+            } else {
+              const source = item.__reverse;
+              if (source) {
+                portfolios[source.portfolio][source.index].fundName = navInfo.name;
+              }
+            }
+            syncFundDataAcrossAll(val, updateObj);
+          }
+        } catch (err) {
+          console.warn(`获取基金 ${val} 名称失败:`, err.message);
+        }
+      }
+
+      saveData();
+      renderAll();
+    };
+
+    input.addEventListener('blur', saveEdit);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveEdit();
+    });
+  }
+});
+
+// ======================
+// 用户操作
+// ======================
+function switchPortfolio() {
+  const select = document.getElementById('portfolioSelector');
+  currentPortfolioName = select.value;
+  saveData();
+  renderAll();
+}
+
+function createNewPortfolio() {
+  const name = prompt("请输入新组合名称：", "我的组合");
+  if (name && name !== VIRTUAL_ALL_NAME && !portfolios[name]) {
+    portfolios[name] = [];
+    currentPortfolioName = name;
+    saveData();
+    renderPortfolioSelector();
+    renderAll();
+  } else if (name) {
+    alert("名称无效或已存在！");
+  }
+}
+
+function renameCurrentPortfolio() {
+  if (currentPortfolioName === VIRTUAL_ALL_NAME) {
+    alert("“全部产品”是虚拟视图，无法重命名。");
+    return;
+  }
+  const newName = prompt("请输入新名称：", currentPortfolioName);
+  if (newName && newName !== VIRTUAL_ALL_NAME && newName !== currentPortfolioName && !portfolios[newName]) {
+    portfolios[newName] = portfolios[currentPortfolioName];
+    delete portfolios[currentPortfolioName];
+    currentPortfolioName = newName;
+    saveData();
+    renderPortfolioSelector();
+    renderAll();
+  } else if (newName) {
+    alert("名称无效、重复或未更改！");
+  }
+}
+
+function addNewFundRow() {
+  if (currentPortfolioName === VIRTUAL_ALL_NAME) {
+    alert("请切换到具体组合再添加持仓");
+    return;
+  }
+  portfolios[currentPortfolioName].push({ 
+    category: "", 
+    code: "", 
+    fundName: "", 
+    investedAmount: 0, 
+    currentValue: 0,
+    cumulativeProfit: 0
+  });
+  saveData();
+  renderAll();
+}
+
+function deleteFundRow(index) {
+  if (currentPortfolioName === VIRTUAL_ALL_NAME) return;
+  if (confirm("确定删除这条记录？")) {
+    portfolios[currentPortfolioName].splice(index, 1);
+    saveData();
+    renderAll();
+  }
+}
+
+// ======================
+// 基金估值 & 图表 & 导出
+// ======================
+async function fetchFundNav(fundCode) {
+  return new Promise((resolve, reject) => {
+    if (fundNavCache[fundCode]) return resolve(fundNavCache[fundCode]);
+    const scriptId = `fund-script-${fundCode}`;
+    document.getElementById(scriptId)?.remove();
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.src = `https://fundgz.1234567.com.cn/js/${fundCode}.js`;
+    script.onerror = () => reject(new Error(`获取失败: ${fundCode}`));
+    window.jsonpgz = (data) => {
+      const info = {
+        nav: parseFloat(data.gsz),
+        growth: parseFloat(data.gszzl) || 0,
+        name: data.name,
+        timestamp: Date.now()
+      };
+      fundNavCache[fundCode] = info;
+      resolve(info);
+      script.remove();
+      delete window.jsonpgz;
+    };
+    document.head.appendChild(script);
+    setTimeout(() => {
+      if (document.getElementById(scriptId)) {
+        script.remove();
+        reject(new Error("超时"));
+      }
+    }, 5000);
+  });
+}
+
+async function fetchAllNavs() {
+  const holdings = getCurrentHoldings();
+
+  const loadingIndicator = document.getElementById('loadingIndicator');
+  loadingIndicator.style.display = 'inline';
+  let updatedCount = 0;
+  const promises = [];
+
+  for (let i = 0; i < holdings.length; i++) {
+    const h = holdings[i];
+    if (!h.code) continue;
+
+    const promise = fetchFundNav(h.code)
+      .then(navInfo => {
+        if (!h.fundName && navInfo.name) {
+          if (currentPortfolioName !== VIRTUAL_ALL_NAME) {
+            portfolios[currentPortfolioName][i].fundName = navInfo.name;
+          } else {
+            const source = h.__reverse;
+            if (source) {
+              portfolios[source.portfolio][source.index].fundName = navInfo.name;
+            }
+          }
+          syncFundDataAcrossAll(h.code, { fundName: navInfo.name });
+        }
+        if (h.investedAmount > 0) {
+          const estimatedValue = h.investedAmount * (1 + navInfo.growth / 100);
+          const updateObj = { currentValue: parseFloat(estimatedValue.toFixed(2)) };
+          if (currentPortfolioName !== VIRTUAL_ALL_NAME) {
+            Object.assign(portfolios[currentPortfolioName][i], updateObj);
+          } else {
+            const source = h.__reverse;
+            if (source) {
+              Object.assign(portfolios[source.portfolio][source.index], updateObj);
+            }
+          }
+          syncFundDataAcrossAll(h.code, updateObj);
+        }
+        updatedCount++;
+      })
+      .catch(err => {
+        console.warn(`基金 ${h.code} 估值获取失败:`, err.message);
+      });
+
+    promises.push(promise);
+  }
+
+  try {
+    await Promise.allSettled(promises); // 等待所有请求完成（无论成功或失败）
+  } finally {
+    loadingIndicator.style.display = 'none';
+    saveData();
+    renderAll(); // 更新UI
+    alert(`✅ 成功更新 ${updatedCount} 只基金的估值`);
+  }
+}
+
+
+let allocationChart = null;
+let categoryChart = null;
+
+function renderCharts() {
+  const holdings = getCurrentHoldings();
+
+  // 销毁旧图表实例
+  if (allocationChart) {
+    allocationChart.destroy();
+    allocationChart = null;
+  }
+  if (categoryChart) {
+    categoryChart.destroy();
+    categoryChart = null;
+  }
+
+  // 设置Canvas尺寸 (通过CSS控制)
+  const allocationCanvas = document.getElementById('allocationChart');
+  const categoryCanvas = document.getElementById('categoryChart');
+  const allocationPlaceholder = document.getElementById('allocationPlaceholder');
+  const categoryPlaceholder = document.getElementById('categoryPlaceholder');
+
+  // --- 饼图 (Allocation Chart) ---
+  try {
+    let catMap = {};
+    if (currentPortfolioName === VIRTUAL_ALL_NAME) {
+      // 在全部产品模式下，按投资组合统计
+      const portfolioTotals = {};
+      getRealPortfolioNames().forEach(name => {
+        const totalValue = portfolios[name].reduce((sum, fund) => {
+          const invested = fund.investedAmount || 0;
+          const cumulativeProfit = fund.cumulativeProfit !== undefined ? fund.cumulativeProfit : ((fund.currentValue || 0) - invested);
+          return sum + cumulativeProfit + invested;
+        }, 0);
+        portfolioTotals[name] = totalValue;
+      });
+      catMap = portfolioTotals;
+    } else {
+      // 在非全部产品模式下，按基金类别统计
+      holdings.forEach(h => {
+        const invested = h.investedAmount || 0;
+        const cumulativeProfit = h.cumulativeProfit !== undefined ? h.cumulativeProfit : ((h.currentValue || 0) - invested);
+        const totalValue = invested + cumulativeProfit;
+        const cat = h.category || "未分类";
+        catMap[cat] = (catMap[cat] || 0) + totalValue;
+      });
+    }
+
+    if (Object.keys(catMap).length === 0) {
+      allocationPlaceholder.textContent = '无数据可显示';
+      allocationPlaceholder.style.color = '#666';
+      allocationCanvas.style.display = 'none';
+    } else {
+      const ctx1 = allocationCanvas.getContext('2d');
+      allocationChart = new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(catMap),
+          datasets: [{
+            data: Object.values(catMap),
+            backgroundColor: ['#3498db', '#e67e22', '#9b59b6', '#1abc9c', '#e74c3c', '#34495e', '#2ecc71'],
+            borderWidth: 2,
+            borderColor: '#fff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+                position: 'left',
+                labels: {
+                    generateLabels: function(chart) {
+                        const data = chart.data;
+                        const total = data.datasets[0].data.reduce((a, b) => a + b, 0);
+                        return Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart).map((label, i) => {
+                            const value = data.datasets[0].data[i];
+                            const percentage = total > 0 ? ((value / total) * 100).toFixed(2) : 0;
+                            label.text = `${label.text} (${percentage}%)`;
+                            return label;
+                        });
+                    },
+                    padding: 20
+                }
+            },
+            tooltip: {
+              callbacks: {
+                label: (item) => `${item.label}: ¥${item.raw.toFixed(2)}`
+              }
+            }
+          },
+          cutout: '60%'
+        }
+      });
+      allocationPlaceholder.style.display = 'none';
+      allocationCanvas.style.display = 'block';
+    }
+  } catch (e) {
+    console.error("饼图渲染失败:", e);
+    allocationPlaceholder.textContent = '图表渲染失败';
+    allocationPlaceholder.style.color = '#e74c3c';
+    allocationCanvas.style.display = 'none';
+  }
+
+  // --- 条形图 (Category Chart - 修改为显示绝对值收益，颜色根据正负变化，条形始终从左到右) ---
+  try {
+    let catMap = {};
+    if (currentPortfolioName === VIRTUAL_ALL_NAME) {
+      // 在全部产品模式下，按投资组合统计累计收益
+      getRealPortfolioNames().forEach(name => {
+        const totalProfit = portfolios[name].reduce((sum, fund) => {
+          const invested = fund.investedAmount || 0;
+          const cumulativeProfit = fund.cumulativeProfit !== undefined ? fund.cumulativeProfit : ((fund.currentValue || 0) - invested);
+          return sum + cumulativeProfit;
+        }, 0);
+        catMap[name] = totalProfit;
+      });
+    } else {
+      // 在非全部产品模式下，按基金类别统计累计收益
+      holdings.forEach(h => {
+        const invested = h.investedAmount || 0;
+        const cumulativeProfit = h.cumulativeProfit !== undefined ? h.cumulativeProfit : ((h.currentValue || 0) - invested);
+        const cat = h.category || "未分类";
+        if (!catMap[cat]) {
+          catMap[cat] = 0;
+        }
+        catMap[cat] += cumulativeProfit;
+      });
+    }
+
+    const categories = Object.keys(catMap);
+    const cumulativeProfits = categories.map(cat => catMap[cat]);
+
+    if (categories.length === 0) {
+      categoryPlaceholder.textContent = '无数据可显示';
+      categoryPlaceholder.style.color = '#666';
+      categoryCanvas.style.display = 'none';
+    } else {
+      // 计算最大累计收益的绝对值，用于归一化颜色深浅
+      const maxAbsProfit = Math.max(...cumulativeProfits.map(p => Math.abs(p)), 1); // 避免除零
+
+      // 创建从深红/深绿到浅红/浅绿的颜色数组
+      const positiveBaseColor = [231, 76, 60]; // #e74c3c 的 RGB (深红)
+      const positiveLightColor = [255, 220, 218]; // 浅红色 #ffdcda 的 RGB
+      const negativeBaseColor = [46, 204, 113]; // #2ecc71 的 RGB (深绿)
+      const negativeLightColor = [214, 255, 225]; // 浅绿色 #d6ffd1 的 RGB
+
+      const barColors = cumulativeProfits.map((profit, index) => {
+        const absProfit = Math.abs(profit);
+        const colorRatio = absProfit / maxAbsProfit; // 颜色深浅比例 (0-1)
+
+        let baseColor, lightColor;
+        if (profit >= 0) {
+          // 收益为正，使用红色系
+          baseColor = positiveBaseColor;
+          lightColor = positiveLightColor;
+        } else {
+          // 收益为负，使用绿色系
+          baseColor = negativeBaseColor;
+          lightColor = negativeLightColor;
+        }
+
+        // 插值计算颜色
+        const r = Math.round(baseColor[0] + (lightColor[0] - baseColor[0]) * (1 - colorRatio));
+        const g = Math.round(baseColor[1] + (lightColor[1] - baseColor[1]) * (1 - colorRatio));
+        const b = Math.round(baseColor[2] + (lightColor[2] - baseColor[2]) * (1 - colorRatio));
+
+        return `rgb(${r}, ${g}, ${b})`;
+      });
+
+      // 数据使用绝对值，确保条形图始终向右增长
+      const barData = cumulativeProfits.map(p => Math.abs(p));
+
+      const ctx2 = categoryCanvas.getContext('2d');
+      categoryChart = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: categories,
+          datasets: [{
+            label: '累计收益绝对值 (¥)',
+            data: barData,
+            backgroundColor: barColors, // 应用根据收益计算的颜色
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { 
+            x: { 
+              beginAtZero: true,
+              grid: { display: false },
+              ticks: {
+                  callback: function(value) {
+                      // 格式化 X 轴数字，例如 15000 -> 1.5w
+                      if (value >= 10000) {
+                          return (value / 10000).toFixed(1) + 'w';
+                      } else if (value >= 1000) {
+                          return (value / 1000).toFixed(1) + 'k';
+                      }
+                      return value;
+                  }
+              }
+            }, 
+            y: { 
+                grid: { display: false },
+                ticks: {
+                    autoSkip: false
+                }
+            } 
+          },
+          plugins: { 
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (context) => {
+                    const originalIndex = context.dataIndex;
+                    const originalValue = cumulativeProfits[originalIndex];
+                    return `累计收益: ¥${originalValue.toLocaleString()}`;
+                }
+              }
+            }
+          }
+        }
+      });
+      categoryPlaceholder.style.display = 'none';
+      categoryCanvas.style.display = 'block';
+    }
+  } catch (e) {
+    console.error("条形图渲染失败:", e);
+    categoryPlaceholder.textContent = '图表渲染失败';
+    categoryPlaceholder.style.color = '#e74c3c';
+    categoryCanvas.style.display = 'none';
+  }
+}
+
+
+function exportToExcel() {
+  const { totalInvested, totalValue, totalProfit, totalReturn } = calculateSummary();
+  const holdings = getCurrentHoldings();
+
+  const wsData = [
+    [`组合名称：${currentPortfolioName}`],
+    [],
+    ["总资产", `¥${totalValue.toFixed(2)}`],
+    ["总投入", `¥${totalInvested.toFixed(2)}`],
+    ["累计收益", `${totalProfit >= 0 ? '+' : ''}${totalProfit.toFixed(2)}`],
+    ["总收益率", `${totalReturn.toFixed(2)}%`],
+    ["年度目标", `¥${annualTarget.toFixed(2)}`],
+    []
+  ];
+
+  wsData.push(["投资组合", "类别", "基金代码", "基金名称", "投入金额(¥)", "累计收益(¥)", "收益率(%)", "占比(%)", "今日估值(%)"]);
+  holdings.forEach(h => {
+    const invested = h.investedAmount || 0;
+    const cumulativeProfit = h.cumulativeProfit !== undefined ? h.cumulativeProfit : ((h.currentValue || 0) - invested);
+    const totalValue = invested + cumulativeProfit;
+    const ratio = totalValue > 0 ? (totalValue / totalValue * 100) : 0;
+    // 导出时也需要根据当前视图判断收益率的计算方式
+    let returnRate = invested > 0 ? (cumulativeProfit / invested * 100) : 0;
+    if (currentPortfolioName === VIRTUAL_ALL_NAME) {
+        returnRate = h.__portfolioReturnRate || 0; // 使用组合收益率
+    }
+
+    const portfolioNameDisplay = h.__portfolioSource || (currentPortfolioName === VIRTUAL_ALL_NAME ? "多个" : currentPortfolioName);
+
+    // --- 修复导出的“今日估值”列逻辑 ---
+    let todayEstimateExport = '—'; // 默认值
+    if (h.code) {
+        const navInfo = fundNavCache[h.code]; // 检查缓存
+        if (navInfo) {
+             // 如果有缓存数据，则显示增长率
+            todayEstimateExport = `${navInfo.growth >= 0 ? '+' : ''}${navInfo.growth.toFixed(2)}%`;
+        }
+        // 注意：这里不再处理加载状态，因为导出时应该基于已有数据
+    }
+    // ----------------------------
+
+    wsData.push([
+      portfolioNameDisplay,
+      h.category || "",
+      h.code || "",
+      h.fundName || "",
+      invested,
+      cumulativeProfit,
+      returnRate.toFixed(2) + '%',
+      ratio.toFixed(1),
+      todayEstimateExport
+    ]);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "投资明细");
+  XLSX.writeFile(wb, `磐石计划_${currentPortfolioName}.xlsx`);
+}
+
+// 新增：导出数据到 JSON 文件
+function exportDataToFile() {
+    const dataStr = JSON.stringify({
+        portfolios: portfolios,
+        currentPortfolio: currentPortfolioName,
+        annualTarget: annualTarget
+    }, null, 2);
+    const dataBlob = new Blob([dataStr], {type: 'application/json'});
+
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(dataBlob);
+    link.download = '磐石计划_投资数据.json';
+    link.click();
+    URL.revokeObjectURL(link.href);
+    alert("数据已导出为 JSON 文件！请通过微信、邮件等方式发送给自己，在另一台设备上使用“导入数据”功能恢复。");
+}
+
+// 新增：从 JSON 文件导入数据
+function importDataFromFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const importedData = JSON.parse(e.target.result);
+            if (importedData.portfolios && importedData.currentPortfolio && importedData.annualTarget !== undefined) {
+                portfolios = importedData.portfolios;
+                currentPortfolioName = importedData.currentPortfolio;
+                annualTarget = importedData.annualTarget;
+                saveData();
+                renderAll();
+                alert("数据已成功从文件加载！");
+            } else {
+                throw new Error("Invalid file structure");
+            }
+        } catch (err) {
+            console.error("Failed to parse imported data:", err);
+            alert("导入文件失败，请确保是有效的磐石计划数据文件。");
+        }
+    };
+    reader.readAsText(file);
+}
+
+function renderAll() {
+  renderPortfolioSelector();
+  renderSummary();
+  renderPortfolioTable();
+  setTimeout(renderCharts, 100); // 延迟渲染图表，确保DOM已准备
+}
+
+// 确保在DOM完全加载后执行
+document.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+});
+</script>
+
+
+</body></html>
